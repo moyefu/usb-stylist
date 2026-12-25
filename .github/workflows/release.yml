@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Windows Release
+    runs-on: windows-latest
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          go test -v ./...
+
+      - name: Generate icon and Windows PE resource
+        shell: pwsh
+        run: |
+          go run ./cmd/genicon
+          go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico assets/app.ico -manifest assets/app.manifest -o rsrc_windows_amd64.syso
+
+      - name: Build single-file EXE and package release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_out | Out-Null
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          go build -trimpath -ldflags="-H=windowsgui -s -w" -o "release_out\U盘美化助手.exe" .
+          Copy-Item "release_out\U盘美化助手.exe" "release_out\USBStylist-windows-amd64.exe" -Force
+          Compress-Archive -Path "release_out\U盘美化助手.exe", "README.md", "LICENSE" -DestinationPath "release_out\USBStylist-windows-amd64.zip" -Force
+          Get-FileHash -Path "release_out\U盘美化助手.exe", "release_out\USBStylist-windows-amd64.exe", "release_out\USBStylist-windows-amd64.zip" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } |
+            Set-Content -Encoding UTF8 "release_out\SHA256SUMS.txt"
+          Get-ChildItem release_out | Format-Table Name, Length -AutoSize
+
+      - name: Resolve release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "tag=${{ inputs.tag }}" >> $env:GITHUB_OUTPUT
+          } else {
+            "tag=${{ github.ref_name }}" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "U盘美化助手 ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ## 下载说明
+            - 直接下载 **`U盘美化助手.exe`**（或英文名 `USBStylist-windows-amd64.exe`，两者完全相同）放到 U 盘根目录双击即可使用，无需安装任何依赖。
+            - 也提供包含 README 与 LICENSE 的压缩包 `USBStylist-windows-amd64.zip` 以及 `SHA256SUMS.txt` 校验文件。
+          files: |
+            release_out/U盘美化助手.exe
+            release_out/USBStylist-windows-amd64.exe
+            release_out/USBStylist-windows-amd64.zip
+            release_out/SHA256SUMS.txt

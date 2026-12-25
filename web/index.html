@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U盘美化助手</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <rect x="8" y="3" width="8" height="5" rx="1.2" fill="currentColor" opacity="0.85"/>
+            <rect x="6" y="8" width="12" height="13" rx="3" fill="currentColor"/>
+            <rect x="9.5" y="12" width="5" height="1.5" rx="0.75" fill="var(--brand-accent)"/>
+            <circle cx="12" cy="17.5" r="1.2" fill="var(--brand-accent)"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">U盘美化助手</span>
+          <span class="brand-sub">Ventoy / Windows 资源管理器美化工具</span>
+        </div>
+      </div>
+
+      <div class="drive-bar">
+        <div class="drive-select-wrap">
+          <select id="driveSelect" class="select drive-select" aria-label="选择目标盘符"></select>
+        </div>
+        <div id="driveMeta" class="drive-meta" hidden>
+          <span id="driveFsBadge" class="badge badge-neutral">exFAT</span>
+          <div class="capacity-wrap" title="磁盘空间使用情况">
+            <div class="capacity-bar"><div id="capacityFill" class="capacity-fill"></div></div>
+            <span id="capacityText" class="capacity-text">-- / --</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnRefreshCache" class="btn btn-subtle" title="无感刷新 Windows 图标缓存">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>刷新图标</span>
+        </button>
+        <button id="btnRestartExplorer" class="btn btn-subtle" title="重启资源管理器以强制刷新盘符图标">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+          <span>重启 Explorer</span>
+        </button>
+        <button id="btnTheme" class="btn btn-icon" title="切换浅色 / 深色主题" aria-label="切换主题">
+          <svg id="themeIconSun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Rail Navigation -->
+      <nav class="sidebar" aria-label="功能导航">
+        <button class="nav-item active" data-view="drive">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><line x1="7" y1="12" x2="7.01" y2="12"/><line x1="11" y1="12" x2="17" y2="12"/></svg>
+          <span>盘符美化</span>
+        </button>
+        <button class="nav-item" data-view="folders">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>目录美化</span>
+        </button>
+        <button class="nav-item" data-view="icons">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+          <span>图标工坊</span>
+        </button>
+        <button class="nav-item" data-view="readme">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>README 同步</span>
+        </button>
+
+        <div class="sidebar-footer">
+          <div id="statusDot" class="status-pill">
+            <span class="dot"></span>
+            <span id="statusRootText">就绪</span>
+          </div>
+          <p class="sidebar-hint">所有图标统一使用根相对路径 <code>\images\icon\...</code>，换电脑盘符变更依然生效。</p>
+        </div>
+      </nav>
+
+      <!-- Main Content Views -->
+      <main class="content">
+        <!-- VIEW 1: Drive Beautify (autorun.inf) -->
+        <section id="view-drive" class="view active">
+          <div class="view-header">
+            <div>
+              <h1>盘符美化</h1>
+              <p class="view-desc">配置根目录 <code>autorun.inf</code>，自定义此电脑中的 U 盘图标与显示别名，无损保留原有右键菜单等其他字段。</p>
+            </div>
+            <div class="header-badges" id="autorunBadges"></div>
+          </div>
+
+          <div class="grid-drive">
+            <div class="card preview-card">
+              <div class="card-title">此电脑实时预览</div>
+              <div class="explorer-drive-tile">
+                <div class="explorer-drive-icon">
+                  <img id="drivePreviewImg" alt="盘符图标预览" />
+                  <div id="drivePreviewFallback" class="icon-placeholder">
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="7" cy="12" r="1"/></svg>
+                  </div>
+                </div>
+                <div class="explorer-drive-info">
+                  <div id="drivePreviewTitle" class="explorer-drive-title">本地磁盘 (F:)</div>
+                  <div class="explorer-cap-bar"><div id="drivePreviewBar" class="explorer-cap-fill"></div></div>
+                  <div id="drivePreviewCapText" class="explorer-drive-cap">-- 可用，共 --</div>
+                </div>
+              </div>
+              <div id="drivePreviewAction" class="preview-action-tip"></div>
+
+              <div class="extra-keys-box" id="autorunExtraBox" hidden>
+                <div class="extra-title">已检测到并将无损保留的其他配置：</div>
+                <div id="autorunExtraList" class="chip-row"></div>
+              </div>
+            </div>
+
+            <div class="card form-card">
+              <div class="card-title">基础配置</div>
+
+              <div class="field">
+                <label for="arIconPath">盘符图标路径（相对路径）</label>
+                <div class="input-with-btn">
+                  <input id="arIconPath" type="text" class="input mono" placeholder="\images\icon\moyefu_64x64.ico" />
+                  <button id="btnPickDriveIcon" class="btn btn-secondary">选择图标</button>
+                </div>
+                <div class="field-hint">支持 <code>.ico</code> 文件，自动规范化为根相对路径。</div>
+              </div>
+
+              <div class="field-row">
+                <div class="field flex-1">
+                  <label for="arLabel">显示别名（label）</label>
+                  <input id="arLabel" type="text" class="input" maxlength="32" placeholder="例如：墨夜富(Ventoy)" />
+                  <div class="field-hint"><span id="arLabelCount">0</span>/32 字符 · 仅修改显示名称，不改真实卷标</div>
+                </div>
+                <div class="field w-110">
+                  <label for="arIconIndex">图标索引</label>
+                  <input id="arIconIndex" type="number" min="0" value="0" class="input" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="arAction">盘符描述（action）</label>
+                <input id="arAction" type="text" class="input" placeholder="例如：墨夜富(Ventoy多系统维护U盘)" />
+              </div>
+
+              <div class="field-row">
+                <div class="field flex-1">
+                  <label for="arEncoding">保存编码</label>
+                  <select id="arEncoding" class="select">
+                    <option value="utf16le">UTF-16 LE (BOM) — 推荐，延续现有规范</option>
+                    <option value="gb18030">ANSI (GB18030) — 传统简中系统兼容</option>
+                  </select>
+                </div>
+                <div class="field flex-1">
+                  <label>隐藏属性</label>
+                  <div class="segmented" id="arHideGroup">
+                    <button type="button" class="seg-btn active" data-val="true">+S +H 深度隐藏</button>
+                    <button type="button" class="seg-btn" data-val="false">+H 普通隐藏</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button id="btnSaveAutorun" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span>保存并生效</span>
+                </button>
+                <button id="btnResetAutorun" class="btn btn-danger-subtle">删除 autorun.inf</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card raw-card" id="autorunRawCard">
+            <details>
+              <summary>查看当前 autorun.inf 文件内容</summary>
+              <pre id="autorunRawPreview" class="code-preview"></pre>
+            </details>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Folder Beautify (desktop.ini) -->
+        <section id="view-folders" class="view">
+          <div class="view-header">
+            <div>
+              <h1>目录美化</h1>
+              <p class="view-desc">支持任意层级子目录，保存时自动写入 <code>desktop.ini</code>、为目录添加 <code>+S</code> 系统属性并通知资源管理器刷新。</p>
+            </div>
+            <button id="btnReloadTree" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span>刷新目录树</span>
+            </button>
+          </div>
+
+          <div class="folders-layout">
+            <!-- Tree Pane -->
+            <div class="card tree-card">
+              <div class="tree-toolbar">
+                <span class="tree-title">目录列表</span>
+                <span class="field-hint">已自动保护系统目录</span>
+              </div>
+              <div id="folderTree" class="folder-tree"></div>
+            </div>
+
+            <!-- Editor Pane -->
+            <div class="card folder-editor-card">
+              <div id="folderEmptyState" class="empty-state">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.45"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <p>请在左侧选择一个文件夹进行美化</p>
+              </div>
+
+              <div id="folderEditor" hidden>
+                <div class="editor-head">
+                  <div class="editor-icon-preview">
+                    <img id="fdPreviewImg" alt="文件夹图标" />
+                    <div id="fdPreviewFallback" class="icon-placeholder">
+                      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    </div>
+                  </div>
+                  <div class="editor-head-info">
+                    <div class="editor-folder-title" id="fdHeaderName">ISO</div>
+                    <div class="editor-folder-path mono" id="fdHeaderPath">\ISO</div>
+                    <div class="header-badges" id="fdBadges"></div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="fdIconFile">文件夹图标路径（IconFile）</label>
+                  <div class="input-with-btn">
+                    <input id="fdIconFile" type="text" class="input mono" placeholder="\images\icon\win10\imageres_drive_dvd_rom.ico" />
+                    <button id="btnPickFolderIcon" class="btn btn-secondary">选择图标</button>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field flex-1">
+                    <label for="fdDisplayName">显示别名（LocalizedResourceName）</label>
+                    <input id="fdDisplayName" type="text" class="input" placeholder="例如：系统镜像（不改真实目录名）" />
+                  </div>
+                  <div class="field w-110">
+                    <label for="fdIconIndex">图标索引</label>
+                    <input id="fdIconIndex" type="number" min="0" value="0" class="input" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="fdInfoTip">悬浮提示（InfoTip）</label>
+                  <input id="fdInfoTip" type="text" class="input" placeholder="鼠标悬浮时显示的说明文字" />
+                </div>
+
+                <div class="field-row">
+                  <div class="field flex-1">
+                    <label for="fdFolderType">视图模板（FolderType）</label>
+                    <select id="fdFolderType" class="select">
+                      <option value="Generic">Generic — 常规项目</option>
+                      <option value="Documents">Documents — 文档</option>
+                      <option value="Pictures">Pictures — 图片</option>
+                      <option value="Music">Music — 音乐</option>
+                      <option value="Videos">Videos — 视频</option>
+                    </select>
+                  </div>
+                  <div class="field flex-1">
+                    <label for="fdConfirmOp">删除/移动确认（ConfirmFileOp）</label>
+                    <select id="fdConfirmOp" class="select">
+                      <option value="0">0 — 不弹窗（默认）</option>
+                      <option value="1">1 — 弹出确认提示</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field flex-1">
+                    <label for="fdEncoding">保存编码</label>
+                    <select id="fdEncoding" class="select">
+                      <option value="utf16le">UTF-16 LE (BOM) — 推荐</option>
+                      <option value="gb18030">ANSI (GB18030)</option>
+                    </select>
+                  </div>
+                  <div class="field flex-1">
+                    <label>隐藏属性</label>
+                    <div class="segmented" id="fdHideGroup">
+                      <button type="button" class="seg-btn active" data-val="true">+S +H 深度隐藏</button>
+                      <button type="button" class="seg-btn" data-val="false">+H 普通隐藏</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="extra-keys-box" id="fdExtraBox" hidden>
+                  <div class="extra-title">已保留的其他字段：</div>
+                  <div id="fdExtraList" class="chip-row"></div>
+                </div>
+
+                <div class="form-actions">
+                  <button id="btnSaveFolder" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    <span>保存并生效</span>
+                  </button>
+                  <button id="btnResetFolder" class="btn btn-danger-subtle">清除此目录美化</button>
+                </div>
+
+                <details class="mt-16" id="fdRawDetails">
+                  <summary>查看当前 desktop.ini 文件内容</summary>
+                  <pre id="fdRawPreview" class="code-preview"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: Icon Workshop -->
+        <section id="view-icons" class="view">
+          <div class="view-header">
+            <div>
+              <h1>图标工坊</h1>
+              <p class="view-desc">快速检索预览 <code>\images\icon\</code> 图标库，或将 PNG/JPG/WEBP 图片一键转换为多尺寸标准 <code>.ico</code>。</p>
+            </div>
+            <div class="segmented" id="iconSubTabs">
+              <button type="button" class="seg-btn active" data-sub="browse">图标库浏览</button>
+              <button type="button" class="seg-btn" data-sub="convert">图片转 ICO</button>
+            </div>
+          </div>
+
+          <!-- Sub-tab: Browse -->
+          <div id="iconSubBrowse">
+            <div class="card toolbar-card">
+              <div class="icon-search-row">
+                <div class="search-box flex-1">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="iconSearchInput" type="text" placeholder="搜索图标名称或前缀（例如：drive、folder、dvd、moyefu）..." />
+                </div>
+                <span id="iconCountLabel" class="badge badge-neutral">-- 个图标</span>
+                <button id="btnRescanIcons" class="btn btn-secondary">重新扫描</button>
+              </div>
+              <div id="iconCategoryChips" class="chip-row mt-10"></div>
+              <div id="iconGroupChips" class="chip-row mt-8"></div>
+            </div>
+
+            <div class="icon-grid" id="iconGrid"></div>
+            <div class="load-more-wrap">
+              <button id="btnLoadMoreIcons" class="btn btn-secondary" hidden>加载更多图标</button>
+            </div>
+          </div>
+
+          <!-- Sub-tab: Convert -->
+          <div id="iconSubConvert" hidden>
+            <div class="grid-convert">
+              <div class="card">
+                <div class="card-title">上传图片</div>
+                <div id="dropZone" class="drop-zone">
+                  <input id="convertFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden />
+                  <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.65"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <p class="drop-title">拖拽图片到此处，或点击选择</p>
+                  <p class="field-hint">支持 PNG / JPG / WEBP / BMP / GIF，输出含 256/64/48/32/16px 多帧 ICO</p>
+                </div>
+
+                <div class="field mt-16">
+                  <label for="convName">输出文件名（自动保存至 <code>\images\icon\custom\</code>）</label>
+                  <div class="input-with-suffix">
+                    <input id="convName" type="text" class="input" placeholder="my_icon" />
+                    <span class="suffix">.ico</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>缩放裁切模式</label>
+                  <div class="segmented" id="convFitGroup">
+                    <button type="button" class="seg-btn active" data-val="cover">居中铺满（Cover）</button>
+                    <button type="button" class="seg-btn" data-val="contain">完整留白（Contain）</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="convRadius">圆角程度：<strong id="convRadiusVal">20%</strong></label>
+                  <input id="convRadius" type="range" min="0" max="50" value="20" class="range" />
+                  <div class="field-hint">0% 为直角方形，20% 为现代圆角，50% 为正圆形头像图标</div>
+                </div>
+
+                <div class="form-actions">
+                  <button id="btnConvertIcon" class="btn btn-primary" disabled>生成并存入图标库</button>
+                </div>
+              </div>
+
+              <div class="card preview-card">
+                <div class="card-title">实时效果预览</div>
+                <div class="conv-preview-stage">
+                  <div class="conv-preview-box">
+                    <canvas id="convCanvasLg" width="160" height="160"></canvas>
+                    <span>大图标</span>
+                  </div>
+                  <div class="conv-preview-smalls">
+                    <div class="conv-preview-box">
+                      <canvas id="convCanvasMd" width="64" height="64"></canvas>
+                      <span>64×64</span>
+                    </div>
+                    <div class="conv-preview-box">
+                      <canvas id="convCanvasSm" width="32" height="32"></canvas>
+                      <span>32×32</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="convResultBox" class="conv-result" hidden>
+                  <div class="conv-result-title">✅ 已生成并加入图标库</div>
+                  <code id="convResultPath" class="mono"></code>
+                  <div class="btn-row mt-10">
+                    <button id="btnConvApplyDrive" class="btn btn-secondary">设为盘符图标</button>
+                    <button id="btnConvApplyFolder" class="btn btn-secondary">设为当前选中目录图标</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: README Sync -->
+        <section id="view-readme" class="view">
+          <div class="view-header">
+            <div>
+              <h1>README 目录同步</h1>
+              <p class="view-desc">智能识别并仅替换 <code>README.txt</code> 中的 <strong>「▌目录结构说明」</strong> 区块，其余 Ventoy 使用说明与规则原封不动保留。</p>
+            </div>
+            <div class="header-badges" id="readmeBadges"></div>
+          </div>
+
+          <div class="card toolbar-card">
+            <div class="readme-controls">
+              <div class="control-item">
+                <span class="control-label">扫描深度</span>
+                <div class="segmented" id="readmeDepthGroup">
+                  <button type="button" class="seg-btn active" data-val="1">1 级</button>
+                  <button type="button" class="seg-btn" data-val="2">2 级</button>
+                  <button type="button" class="seg-btn" data-val="3">3 级</button>
+                </div>
+              </div>
+              <label class="checkbox-label">
+                <input id="readmeIncludeFiles" type="checkbox" checked />
+                <span>包含根目录关键文件（autorun.inf、README.txt 等）</span>
+              </label>
+              <div class="spacer"></div>
+              <button id="btnReadmeRefresh" class="btn btn-secondary">重新扫描</button>
+              <button id="btnReadmeApply" class="btn btn-primary">确认写入 README.txt</button>
+            </div>
+          </div>
+
+          <div class="readme-layout">
+            <div class="card readme-entries-card">
+              <div class="card-title">目录条目与备注（自动复用 desktop.ini / 旧版备注）</div>
+              <div id="readmeEntriesList" class="readme-entries"></div>
+            </div>
+
+            <div class="card readme-preview-card">
+              <div class="preview-head">
+                <div class="card-title">区块预览</div>
+                <div class="segmented" id="readmePreviewMode">
+                  <button type="button" class="seg-btn active" data-val="new">新区块</button>
+                  <button type="button" class="seg-btn" data-val="diff">变更对比</button>
+                  <button type="button" class="seg-btn" data-val="full">完整文档</button>
+                </div>
+              </div>
+              <pre id="readmePreviewCode" class="code-preview readme-code"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Icon Picker Modal -->
+  <div id="iconPickerModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="pickerTitle">选择图标</h2>
+        <button id="btnClosePicker" class="btn btn-icon" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <div class="search-box flex-1">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="pickerSearch" type="text" placeholder="搜索图标名称..." />
+        </div>
+        <div id="pickerCatChips" class="chip-row"></div>
+      </div>
+      <div class="modal-body">
+        <div id="pickerGrid" class="icon-grid icon-grid-modal"></div>
+        <div class="load-more-wrap">
+          <button id="btnPickerLoadMore" class="btn btn-secondary" hidden>加载更多</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">确认操作</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-text"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnConfirmCancel" class="btn btn-secondary">取消</button>
+        <button id="btnConfirmOk" class="btn btn-primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

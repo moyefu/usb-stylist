@@ -1,0 +1,14 @@
+# Build outputs & generated PE resources
+dist/
+release_out/
+*.exe
+rsrc_windows_*.syso
+assets/app.ico
+assets/app.manifest
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
